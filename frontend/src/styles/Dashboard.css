@@ -47,7 +47,11 @@
 /* Profile section with dropdown */
 .profile-section {
   position: relative;
+  margin-left: auto; /* Push to the right */
+  display: flex;
+  align-items: center;
 }
+
 
 .profile-svg {
   cursor: pointer; /* cursor changes on hover */

@@ -1,12 +1,12 @@
-/* Whole wrapper for Signup only */
-.signup-wrapper {
+/* Whole wrapper */
+.login-wrapper {
   display: flex;
   min-height: 100vh;
   font-family: 'Poppins', sans-serif;
 }
 
 /* LEFT SIDE */
-.signup-wrapper .login-left {
+.login-left {
   width: 45%;
   background: linear-gradient(135deg, #7bb8e6, #b8d9f2);
   background-size: 400% 400%;
@@ -29,7 +29,7 @@
 }
 
 /* LEFT IMAGE */
-.signup-wrapper .login-left-img {
+.login-left-img {
   width: 250px;
   max-width: 90%;
   margin-bottom: 30px;
@@ -44,7 +44,7 @@
 }
 
 /* LEFT TEXT */
-.signup-wrapper .login-left h1 {
+.login-left h1 {
   font-family: 'Poppins', sans-serif;
   font-size: 38px;
   font-weight: 800;
@@ -58,7 +58,7 @@
   text-align: center;
 }
 
-.signup-wrapper .login-left .sub-text {
+.login-left .sub-text {
   font-family: 'Poppins', sans-serif;
   font-size: 16px;
   font-weight: 500;
@@ -71,8 +71,21 @@
   line-height: 1.5;
 }
 
+/* Animations */
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 /* RIGHT SIDE CARD */
-.signup-wrapper .login-card {
+.login-card {
   width: 55%;
   background: #ffffff;
   display: flex;
@@ -86,24 +99,24 @@
   border-radius: 25px 0 0 25px;
 }
 
-/* Center form elements */
-.signup-wrapper .login-card form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-.signup-wrapper .login-card h2 {
+.login-card h2 {
   font-size: 30px;
   font-weight: 700;
   margin-bottom: 25px;
   color: #2c3e50;
 }
 
-.signup-wrapper .login-card input {
+.login-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* 👈 centers children horizontally */
   width: 100%;
-  max-width: 300px;
+}
+
+/* Inputs */
+.login-card input {
+  width: 100%;
+  max-width: 300px; /* 👈 limits width so it doesn't stretch fully */
   padding: 14px 18px;
   margin: 12px 0;
   border-radius: 10px;
@@ -113,14 +126,10 @@
   transition: 0.3s;
 }
 
-.signup-wrapper .login-card input:focus {
-  border-color: #3498db;
-  box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
-}
-
-.signup-wrapper .login-card button[type="submit"] {
+/* Submit button */
+.login-card button[type="submit"] {
   width: 100%;
-  max-width: 300px;
+  max-width: 300px; /* same as inputs */
   padding: 14px;
   margin-top: 20px;
   border: none;
@@ -132,45 +141,141 @@
   transition: 0.3s;
 }
 
-.signup-wrapper .login-card button[type="submit"]:hover {
+.login-card button[type="submit"]:hover {
   opacity: 0.95;
   transform: translateY(-2px);
 }
 
-.signup-wrapper .login-card p {
+.forgot-btn {
+  background: none;
+  border: none;
+  margin-top: 12px;
+  color: #3498db;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.forgot-btn:hover {
+  text-decoration: underline;
+}
+
+.login-card p {
   margin-top: 20px;
   font-size: 14px;
   text-align: center;
 }
 
-.signup-wrapper .login-card a {
+.login-card a {
   color: #65a0e0;
   font-weight: 600;
   text-decoration: none;
 }
 
-.signup-wrapper .login-card a:hover {
+.login-card a:hover {
   text-decoration: underline;
 }
 
 /* Responsive */
 @media (max-width: 900px) {
-  .signup-wrapper {
+  .login-wrapper {
     flex-direction: column;
   }
 
-  .signup-wrapper .login-left {
+  .login-left {
     width: 100%;
     height: 280px;
     clip-path: none;
     padding: 30px;
   }
 
-  .signup-wrapper .login-card {
+  .login-card {
     width: 90%;
     margin: 20px auto;
     padding: 30px 20px;
     max-width: 450px;
     border-radius: 20px;
   }
+}
+
+
+/* Logo in top-left */
+.logo-container {
+  position: absolute;
+  top: 20px;
+  left: 25px;
+  display: flex;
+  align-items: center;
+  gap: 0px;
+  z-index: 1000;
+}
+
+.logo-img {
+  width: 80px;   /* bigger */
+  height: 70px;
+  object-fit: contain;
+}
+
+.logo-text {
+  font-size: 28px;   /* bigger text */
+  font-weight: 800;
+  font-family: 'Poppins', sans-serif;
+  background: #2c3e50; /* gradient effect */
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  
+  
+}
+/* Toast container */
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2000;
+  animation: slideIn 0.5s forwards, fadeOut 0.5s 2.5s forwards;
+}
+
+/* Inner box with green border and white background */
+.toast-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #fff;          /* white background */
+  border: 3px solid #27ae60;       /* green border */
+  padding: 12px 20px;
+  border-radius: 10px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+  color: #000;                     /* black text */
+  font-weight: 600;
+  min-width: 280px;
+}
+
+/* Tick inside a green circle */
+.tick {
+  background: #27ae60;  /* green circle */
+  color: #fff;          /* white tick */
+  /*font-weight: bold;*/
+  border-radius: 50%;
+  padding: 4px 8px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Message text */
+.toast-message {
+  flex: 1;
+  color: #000;
+  font-size: 15px;
+}
+
+/* Animations */
+@keyframes slideIn {
+  from { transform: translateX(400px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }

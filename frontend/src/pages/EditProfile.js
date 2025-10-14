@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { db, auth } from "../firebase";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom"; // <-- import useNavigate
-import './EditProfile.css';
+import '../styles/EditProfile.css';
 
 function EditProfile() {
   const navigate = useNavigate(); // <-- initialize navigate
@@ -17,7 +17,8 @@ function EditProfile() {
     email: ""
   });
 
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(false);
+
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -42,12 +43,14 @@ function EditProfile() {
       const docRef = doc(db, "users", user.uid);
       await updateDoc(docRef, profile);
       alert("Profile updated successfully!");
+     // navigate('/dashboard', { replace: true });
     }
   };
 
   // Back button handler
   const handleBack = () => {
-    navigate(-1); // <-- goes back to previous page
+    //navigate(-1); // <-- goes back to previous page
+    navigate('/dashboard', { replace: true });
   };
 
   //if (loading) return <p>Loading...</p>;

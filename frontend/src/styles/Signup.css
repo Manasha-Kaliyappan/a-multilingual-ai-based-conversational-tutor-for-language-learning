@@ -1,12 +1,12 @@
-/* Whole wrapper */
-.login-wrapper {
+/* Whole wrapper for Signup only */
+.signup-wrapper {
   display: flex;
   min-height: 100vh;
   font-family: 'Poppins', sans-serif;
 }
 
 /* LEFT SIDE */
-.login-left {
+.signup-wrapper .login-left {
   width: 45%;
   background: linear-gradient(135deg, #7bb8e6, #b8d9f2);
   background-size: 400% 400%;
@@ -29,7 +29,7 @@
 }
 
 /* LEFT IMAGE */
-.login-left-img {
+.signup-wrapper .login-left-img {
   width: 250px;
   max-width: 90%;
   margin-bottom: 30px;
@@ -44,7 +44,7 @@
 }
 
 /* LEFT TEXT */
-.login-left h1 {
+.signup-wrapper .login-left h1 {
   font-family: 'Poppins', sans-serif;
   font-size: 38px;
   font-weight: 800;
@@ -58,7 +58,7 @@
   text-align: center;
 }
 
-.login-left .sub-text {
+.signup-wrapper .login-left .sub-text {
   font-family: 'Poppins', sans-serif;
   font-size: 16px;
   font-weight: 500;
@@ -71,21 +71,8 @@
   line-height: 1.5;
 }
 
-/* Animations */
-@keyframes fadeInUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
-
 /* RIGHT SIDE CARD */
-.login-card {
+.signup-wrapper .login-card {
   width: 55%;
   background: #ffffff;
   display: flex;
@@ -99,24 +86,24 @@
   border-radius: 25px 0 0 25px;
 }
 
-.login-card h2 {
+/* Center form elements */
+.signup-wrapper .login-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.signup-wrapper .login-card h2 {
   font-size: 30px;
   font-weight: 700;
   margin-bottom: 25px;
   color: #2c3e50;
 }
 
-.login-card form {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* 👈 centers children horizontally */
+.signup-wrapper .login-card input {
   width: 100%;
-}
-
-/* Inputs */
-.login-card input {
-  width: 100%;
-  max-width: 300px; /* 👈 limits width so it doesn't stretch fully */
+  max-width: 300px;
   padding: 14px 18px;
   margin: 12px 0;
   border-radius: 10px;
@@ -126,10 +113,14 @@
   transition: 0.3s;
 }
 
-/* Submit button */
-.login-card button[type="submit"] {
+.signup-wrapper .login-card input:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+}
+
+.signup-wrapper .login-card button[type="submit"] {
   width: 100%;
-  max-width: 300px; /* same as inputs */
+  max-width: 300px;
   padding: 14px;
   margin-top: 20px;
   border: none;
@@ -141,58 +132,73 @@
   transition: 0.3s;
 }
 
-.login-card button[type="submit"]:hover {
+.signup-wrapper .login-card button[type="submit"]:hover {
   opacity: 0.95;
   transform: translateY(-2px);
 }
 
-.forgot-btn {
-  background: none;
-  border: none;
-  margin-top: 12px;
-  color: #3498db;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.forgot-btn:hover {
-  text-decoration: underline;
-}
-
-.login-card p {
+.signup-wrapper .login-card p {
   margin-top: 20px;
   font-size: 14px;
   text-align: center;
 }
 
-.login-card a {
+.signup-wrapper .login-card a {
   color: #65a0e0;
   font-weight: 600;
   text-decoration: none;
 }
 
-.login-card a:hover {
+.signup-wrapper .login-card a:hover {
   text-decoration: underline;
 }
 
 /* Responsive */
 @media (max-width: 900px) {
-  .login-wrapper {
+  .signup-wrapper {
     flex-direction: column;
   }
 
-  .login-left {
+  .signup-wrapper .login-left {
     width: 100%;
     height: 280px;
     clip-path: none;
     padding: 30px;
   }
 
-  .login-card {
+  .signup-wrapper .login-card {
     width: 90%;
     margin: 20px auto;
     padding: 30px 20px;
     max-width: 450px;
     border-radius: 20px;
   }
+}
+
+
+.logo-container {
+  position: absolute;
+  top: 20px;
+  left: 25px;
+  display: flex;
+  align-items: center;
+  gap: 0px;
+  z-index: 1000;
+}
+
+.logo-img {
+  width: 80px;   /* bigger */
+  height: 70px;
+  object-fit: contain;
+}
+
+.logo-text {
+  font-size: 28px;   /* bigger text */
+  font-weight: 800;
+  font-family: 'Poppins', sans-serif;
+  background: #2c3e50; /* gradient effect */
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  
+  
 }

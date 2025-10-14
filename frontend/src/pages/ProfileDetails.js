@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
-import './ProfileDetails.css';
+import '../styles/ProfileDetails.css';
 
 const ProfileDetails = () => {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ const ProfileDetails = () => {
         { merge: true }
       );
       alert('Profile saved successfully!');
-      navigate('/login');
+      navigate('/login',{ replace: true });
     } catch (error) {
       alert(error.message);
     }

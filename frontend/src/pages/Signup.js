@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useNavigate, Link } from 'react-router-dom';
-import './Signup.css'; // separate CSS similar to Login.css
+import '../styles/Signup.css'; // separate CSS similar to Login.css
 
 const Signup = () => {
   const [email, setEmail] = useState('');
@@ -24,6 +24,11 @@ const Signup = () => {
   return (
     <div className="login-wrapper">
       {/* LEFT SIDE */}
+      <div className="logo-container">
+  <img src="images/TalkTide logo.png" alt="TalkTide Logo" className="logo-img" />
+  <span className="logo-text">TalkTide</span>
+</div>
+
       <div className="login-left">
         <img 
           src="images/Person.png" 

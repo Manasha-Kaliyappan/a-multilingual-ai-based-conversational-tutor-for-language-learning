@@ -1,130 +1,226 @@
-import React, { useState, useRef } from "react";
+
+
+
+import React, { useState, useEffect, useRef } from "react";
+import "../styles/PracticeSession.css";
+import { useLocation, useNavigate } from "react-router-dom";
+
+
 
 const PracticeSession = () => {
-  const [translationVisible, setTranslationVisible] = useState(false);
-  const [translatedText, setTranslatedText] = useState("");
-  const [attachment, setAttachment] = useState(null);
-  const [recording, setRecording] = useState(false);
-  const [audioURL, setAudioURL] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { from, to } = location.state || {}; // from = user's known language, to = language to learn
+
+  const [messages, setMessages] = useState([
+    { sender: "assistant", text: `Hello 👋! I’m your assistant.` },
+  ]);
   const [userInput, setUserInput] = useState("");
-  const [selectedLanguage, setSelectedLanguage] = useState("hi"); // default: Hindi
+  const [listening, setListening] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const recognitionRef = useRef(null);
+  const lastMessageRef = useRef(null);
 
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
+  // Auto-scroll
+  useEffect(() => {
+    if (lastMessageRef.current)
+      lastMessageRef.current.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
-  const sentence = "Hello! How are you today?"; // AI sentence
+  // Speech recognition
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      console.warn("Speech Recognition API not supported in this browser");
+      return;
+    }
 
-  // Text-to-Speech
-  const speakText = (text) => {
+    
+    const recognition = new SpeechRecognition();
+    recognition.lang = from?.stt || "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setListening(true);
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      handleSend(transcript);
+      setUserInput(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      console.error("Speech recognition error:", event.error);
+      setListening(false);
+    };
+
+    recognition.onend = () => setListening(false);
+
+    recognitionRef.current = recognition;
+  }, [from]);
+
+  // Text-to-speech
+  const speakMessage = (text, lang = "en-US") => {
+    if (!window.speechSynthesis) return;
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
     window.speechSynthesis.speak(utterance);
   };
 
-  // Translate AI sentence when Translate button is clicked
-  const translateText = async (text, targetLang) => {
+  const calculateAccuracy = () => {
+  if (messages.length === 0) return 0;
+  const feedbackCount = messages.filter(msg => msg.sender === "feedback").length;
+  const totalCount = messages.length;
+  return Math.round(((totalCount - feedbackCount) / totalCount) * 100);
+};
+
+
+  // Handle sending messages
+  const handleSend = async (msg) => {
+    if (!msg.trim()) return;
+
+    const userMsg = { sender: "user", text: msg };
+    setMessages((prev) => [...prev, userMsg]);
+    setUserInput("");
+    setThinking(true);
+
     try {
-      const res = await fetch("http://localhost:5000/translate", {
+      // AI response
+      const chatRes = await fetch("http://localhost:5000/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, target: targetLang }),
+        body: JSON.stringify({ message: msg, toLang: to?.name || "English" }),
       });
-      const data = await res.json();
-      setTranslatedText(data.translatedText);
-      setTranslationVisible(true); // only show translation when clicked
+      const chatData = await chatRes.json();
+      const aiMsg = { sender: "assistant", text: chatData.reply };
+      setMessages((prev) => [...prev, aiMsg]);
+      speakMessage(chatData.reply, to?.tts);
+
+      // Feedback response
+      const feedbackRes = await fetch("http://localhost:5000/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userSentence: msg,
+          fromLang: from?.name || "English",
+        }),
+      });
+      const feedbackData = await feedbackRes.json();
+      const feedbackMsg = {
+        sender: "feedback",
+        text: `📝 Feedback (${from?.name || "English"}): ${feedbackData.feedback}`,
+      };
+      setMessages((prev) => [...prev, feedbackMsg]);
+      speakMessage(feedbackData.feedback, from?.tts);
     } catch (err) {
-      console.error("Translation error:", err);
+      console.error(err);
+      setMessages((prev) => [
+        ...prev,
+        { sender: "assistant", text: "⚠️ Error contacting AI/Feedback server." },
+      ]);
+    } finally {
+      setThinking(false);
     }
   };
 
-  // Start recording user voice
-  const startRecording = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorderRef.current = new MediaRecorder(stream);
-    audioChunksRef.current = [];
-
-    mediaRecorderRef.current.ondataavailable = (e) => {
-      audioChunksRef.current.push(e.data);
-    };
-
-    mediaRecorderRef.current.onstop = () => {
-      const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-      setAudioURL(URL.createObjectURL(blob));
-    };
-
-    mediaRecorderRef.current.start();
-    setRecording(true);
+  const handleMic = () => {
+    if (!recognitionRef.current) return;
+    try {
+      listening ? recognitionRef.current.stop() : recognitionRef.current.start();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  // Stop recording
-  const stopRecording = () => {
-    mediaRecorderRef.current.stop();
-    setRecording(false);
+  // 🚪 Navigate to Feedback Page
+  const handleEndSession = () => {
+    navigate("/feedback", { state: { messages } });
   };
 
   return (
-    <div style={{ maxWidth: "500px", margin: "0 auto", fontFamily: "Arial" }}>
-      {/* AI Sentence */}
-      <div style={{ padding: "10px", border: "1px solid #ccc", borderRadius: "10px", marginBottom: "10px" }}>
-        {sentence}
+    <div className="practice-container">
+      <div className="logo-container">
+        <img
+          src="images/TalkTide logo.png"
+          alt="TalkTide Logo"
+          className="logo-img"
+        />
+        <span className="title">TalkTide</span>
       </div>
 
-      {/* Controls */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "10px" }}>
-        <button onClick={() => speakText(sentence)}>🔊 Speak</button>
-        <button onClick={() => translateText(sentence, selectedLanguage)}>🌐 Translate</button>
-        <input type="file" onChange={(e) => setAttachment(e.target.files[0])} />
-      </div>
+      <div className="chat-box">
+        <div className="messages-container">
+          {messages.map((msg, i) => {
+            const isLast = i === messages.length - 1;
+            return (
+              <div
+                key={i}
+                ref={isLast ? lastMessageRef : null}
+                className={`message ${
+                  msg.sender === "user"
+                    ? "user"
+                    : msg.sender === "assistant"
+                    ? "assistant"
+                    : "feedback"
+                }`}
+              >
+                {msg.text}
+                {msg.sender !== "user" && !msg.text.startsWith("⚠️") && (
+                  <button
+                    className="speaker-btn"
+                    onClick={() => speakMessage(msg.text)}
+                  >
+                    🔊
+                  </button>
+                )}
+              </div>
+            );
+          })}
 
-      {/* Language selection */}
-      <div style={{ marginBottom: "10px" }}>
-        <label>
-          Select Language:{" "}
-          <select value={selectedLanguage} onChange={(e) => setSelectedLanguage(e.target.value)}>
-            <option value="hi">Hindi</option>
-            <option value="fr">French</option>
-            <option value="es">Spanish</option>
-            <option value="de">German</option>
-            <option value="ta">Tamil</option>
-          </select>
-        </label>
-      </div>
-
-      {/* Translation */}
-      {translationVisible && (
-        <div style={{ padding: "10px", border: "1px dashed #666", borderRadius: "10px", marginBottom: "10px" }}>
-          {translatedText}
+          {thinking && (
+            <div className="message assistant thinking">
+              Thinking<span className="dots">...</span>
+            </div>
+          )}
         </div>
-      )}
 
-      {/* User text input */}
-      <input
-        type="text"
-        value={userInput}
-        onChange={(e) => setUserInput(e.target.value)}
-        placeholder="Type your answer..."
-        style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "5px", border: "1px solid #ccc" }}
-      />
-
-      {/* Voice recording */}
-      <div style={{ marginBottom: "10px" }}>
-        <div style={{ display: "flex", gap: "10px", marginBottom: "5px" }}>
-          <button onClick={startRecording} disabled={recording}>🎤 Start Recording</button>
-          <button onClick={stopRecording} disabled={!recording}>⏹ Stop Recording</button>
+        {/* Input Section */}
+        <div className="input-section">
+          <input
+            type="text"
+            className="chat-input"
+            value={userInput}
+            onChange={(e) => setUserInput(e.target.value)}
+            placeholder="Type or speak something..."
+            onKeyDown={(e) => e.key === "Enter" && handleSend(userInput)}
+          />
+          <button className="send-btn" onClick={() => handleSend(userInput)}>
+            Send
+          </button>
+          <button
+            className={`mic-btn ${listening ? "listening" : ""}`}
+            onClick={handleMic}
+          >
+            {listening ? "🛑 Stop" : "🎤 Speak"}
+          </button>
         </div>
-        {audioURL && <audio src={audioURL} controls />}
-      </div>
 
-      {/* Submit Button */}
-      <button
-        onClick={() =>
-          alert(`You submitted: ${userInput}${attachment ? ` with file: ${attachment.name}` : ""}`)
-        }
-        style={{ width: "100%", padding: "10px", borderRadius: "5px", backgroundColor: "#4CAF50", color: "white", border: "none" }}
-      >
-        Submit
-      </button>
+        {/* 🚪 End Session Button */}
+        
+      </div>
+     <button
+  className="end-btn"
+  onClick={() => {
+    const accuracy = calculateAccuracy();
+    const feedbackMsgs = messages.filter(msg => msg.sender === "feedback");
+    navigate("/feedback", { state: { messages: feedbackMsgs, accuracy } });
+  }}
+>
+  🏁 End Session
+</button>
     </div>
   );
 };
 
 export default PracticeSession;
+
