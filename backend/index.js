@@ -1,48 +1,108 @@
-const express = require('express');
-const cors = require('cors');
-const bodyParser = require('body-parser');
-const fetch = require('node-fetch'); // npm install node-fetch
+const express = require("express");
+const fetch = require("node-fetch");
+const cors = require("cors");
+const readline = require("readline");
 
 const app = express();
 app.use(cors());
-app.use(bodyParser.json());
+app.use(express.json());
 
-// Root route
-app.get('/', (req, res) => {
-  res.send('TalkTide backend is running');
-});
+// --- AI Chat Endpoint ---
+app.post("/chat", async (req, res) => {
+  const { message, toLang } = req.body;
+  if (!message)
+    return res.status(400).json({ reply: "❌ Message is required." });
 
-// Translation route
-app.post('/translate', async (req, res) => {
-  const { text, target } = req.body;
-
-  if (!text || !target) {
-    return res.status(400).json({ error: "Both 'text' and 'target' are required" });
-  }
+  const targetLang = toLang || "English";
 
   try {
-    const response = await fetch('https://libretranslate.de/translate', { // Corrected URL
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const response = await fetch("http://localhost:11434/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        q: text,
-        source: 'en',  // AI sentence language
-        target: target, 
-        format: 'text'
+        model: "gemma:2b",
+        prompt: `You are a friendly AI tutor.
+The user wants the response entirely in ${targetLang}.
+User said: "${message}".
+Reply naturally in ${targetLang}.`,
       }),
     });
 
-    // Parse JSON safely
-    const data = await response.json();
-    res.json(data); // { translatedText: "..." }
+    let fullReply = "";
+    const rl = readline.createInterface({
+      input: response.body,
+      crlfDelay: Infinity,
+    });
 
+    rl.on("line", (line) => {
+      if (!line.trim()) return;
+      try {
+        const json = JSON.parse(line);
+        if (json.response) fullReply += json.response;
+      } catch (err) {
+        // ignore non-JSON lines
+      }
+    });
+
+    rl.on("close", () => {
+      if (!fullReply.trim())
+        fullReply = `Sorry, I couldn’t generate a ${targetLang} response.`;
+      res.json({ reply: fullReply.trim() });
+    });
   } catch (err) {
-    console.error('Translation error:', err);
-    res.status(500).json({ error: err.message });
+    console.error("Chat endpoint error:", err);
+    res.status(500).json({ reply: "⚠️ Error contacting AI." });
   }
 });
 
-const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+// --- Feedback Endpoint ---
+app.post("/feedback", async (req, res) => {
+  const { userSentence, fromLang } = req.body;
+  if (!userSentence)
+    return res.status(400).json({ feedback: "❌ User input missing." });
+
+  const feedbackLang = fromLang || "English";
+
+  try {
+    const response = await fetch("http://localhost:11434/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "gemma:2b",
+        prompt: `You are a ${feedbackLang} language tutor.
+Check ONLY the user's sentence for grammar, structure, and clarity.
+Give feedback ONLY in ${feedbackLang}.
+Do NOT translate or repeat the sentence.
+User sentence: "${userSentence}"
+Feedback:`,
+      }),
+    });
+
+    let feedback = "";
+    const rl = readline.createInterface({
+      input: response.body,
+      crlfDelay: Infinity,
+    });
+
+    rl.on("line", (line) => {
+      if (!line.trim()) return;
+      try {
+        const json = JSON.parse(line);
+        if (json.response) feedback += json.response;
+      } catch (err) {
+        // ignore parsing errors
+      }
+    });
+
+    rl.on("close", () => {
+      if (!feedback.trim())
+        feedback = `Couldn’t generate feedback in ${feedbackLang}.`;
+      res.json({ feedback: feedback.trim() });
+    });
+  } catch (err) {
+    console.error("Feedback endpoint error:", err);
+    res.status(500).json({ feedback: "⚠️ Error generating feedback." });
+  }
 });
+
+app.listen(5000, () => console.log("🚀 Server running on port 5000 ✅"));
